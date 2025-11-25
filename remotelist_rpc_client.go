@@ -3,60 +3,54 @@ package main
 import (
     "fmt"
     "net/rpc"
+
     "ifpb/remotelist/pkg"
 )
 
 func main() {
-    client, err := rpc.Dial("tcp", ":5000")
+    client, err := rpc.Dial("tcp", "localhost:5000")
     if err != nil {
-        fmt.Print("dialing:", err)
+        fmt.Println("Erro ao conectar:", err)
+        return
     }
+    defer client.Close()
 
-    appendArgs1 := remotelist.AppendArgs{ListID: 1, Value: 10}
     var replyBool bool
-    err = client.Call("RemoteListManager.Append", appendArgs1, &replyBool)
-    
-    appendArgs2 := remotelist.AppendArgs{ListID: 1, Value: 20}
-    err = client.Call("RemoteListManager.Append", appendArgs2, &replyBool)
-    
-    appendArgs3 := remotelist.AppendArgs{ListID: 1, Value: 30}
-    err = client.Call("RemoteListManager.Append", appendArgs3, &replyBool)
-    
-    appendArgs4 := remotelist.AppendArgs{ListID: 1, Value: 40}
-    err = client.Call("RemoteListManager.Append", appendArgs4, &replyBool)
-    
-    appendArgs5 := remotelist.AppendArgs{ListID: 1, Value: 50}
-    err = client.Call("RemoteListManager.Append", appendArgs5, &replyBool)
-
-    var size int
-    err = client.Call("RemoteListManager.Size", 1, &size)
-    if err != nil {
-        fmt.Print("Error:", err)
-    } else {
-        fmt.Println("Tamanho da lista:", size)
-    }
-
     var replyInt int
-    err = client.Call("RemoteListManager.Remove", 1, &replyInt)
-    if err != nil {
-        fmt.Print("Error:", err)
-    } else {
-        fmt.Println("Elemento retirado:", replyInt)
-    }
 
-    err = client.Call("RemoteListManager.Remove", 1, &replyInt)
-    if err != nil {
-        fmt.Print("Error:", err)
-    } else {
-        fmt.Println("Elemento retirado:", replyInt)
-    }
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 1, Value: 10}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 1, Value: 20}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 1, Value: 30}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 1, Value: 40}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 1, Value: 50}, &replyBool)
 
-    getArgs := remotelist.GetArgs{ListID: 1, Index: 1}
-    var element int
-    err = client.Call("RemoteListManager.Get", getArgs, &element)
-    if err != nil {
-        fmt.Print("Error:", err)
-    } else {
-        fmt.Println("Elemento no índice 1:", element)
-    }
+    client.Call("RemoteListManager.Size", 1, &replyInt)
+    fmt.Println("Tamanho da lista:", replyInt)
+
+    client.Call("RemoteListManager.Remove", 1, &replyInt)
+    fmt.Println("Elemento retirado:", replyInt)
+
+    client.Call("RemoteListManager.Remove", 1, &replyInt)
+    fmt.Println("Elemento retirado:", replyInt)
+
+    client.Call("RemoteListManager.Get", remotelist.GetArgs{ListID: 1, Index: 1}, &replyInt)
+    fmt.Println("Elemento no índice 1:", replyInt)
+
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 2, Value: 100}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 2, Value: 200}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 2, Value: 300}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 2, Value: 400}, &replyBool)
+    client.Call("RemoteListManager.Append", remotelist.AppendArgs{ListID: 2, Value: 500}, &replyBool)
+
+    client.Call("RemoteListManager.Size", 2, &replyInt)
+    fmt.Println("Tamanho da lista:", replyInt)
+
+    client.Call("RemoteListManager.Remove", 2, &replyInt)
+    fmt.Println("Elemento retirado:", replyInt)
+
+    client.Call("RemoteListManager.Remove", 2, &replyInt)
+    fmt.Println("Elemento retirado:", replyInt)
+
+    client.Call("RemoteListManager.Get", remotelist.GetArgs{ListID: 2, Index: 2}, &replyInt)
+    fmt.Println("Elemento no índice 2:", replyInt)
 }

@@ -1,27 +1,50 @@
 package main
 
 import (
-	"fmt"
-	"ifpb/remotelist/pkg"
-	"net"
-	"net/rpc"
+    "fmt"
+    "net"
+    "net/rpc"
+    "os"
+    "os/signal"
+    "syscall"
+
+    "ifpb/remotelist/pkg"
 )
 
 func main() {
-	manager := remotelist.NewRemoteListManager()
-	rpcs := rpc.NewServer()
-	rpcs.Register(manager)
-	l, e := net.Listen("tcp", "[localhost]:5000")
-	defer l.Close()
-	if e != nil {
-		fmt.Println("listen error:", e)
-	}
-	for {
-		conn, err := l.Accept()
-		if err == nil {
-			go rpcs.ServeConn(conn)
-		} else {
-			break
-		}
-	}
+    manager := remotelist.NewRemoteListManager()
+    defer manager.Shutdown()
+
+    sigChan := make(chan os.Signal, 1)
+    signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
+
+    rpcs := rpc.NewServer()
+    rpcs.Register(manager)
+
+    listener, err := net.Listen("tcp", ":5000")
+    if err != nil {
+        fmt.Println("Erro ao escutar:", err)
+        return
+    }
+    defer listener.Close()
+
+    fmt.Println("Servidor iniciado na porta 5000")
+
+    go func() {
+        for {
+            conn, err := listener.Accept()
+            if err != nil {
+                return
+            }
+            go func() {
+                fmt.Println("Cliente conectado:", conn.RemoteAddr())
+                rpcs.ServeConn(conn)
+                fmt.Println("Cliente desconectado:", conn.RemoteAddr())
+            }()
+        }
+    }()
+
+    <-sigChan
+    fmt.Println("Encerrando servidor...")
+    listener.Close()
 }
